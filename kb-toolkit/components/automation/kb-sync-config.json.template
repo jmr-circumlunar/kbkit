@@ -1,0 +1,50 @@
+{
+    "_comment": "代码同步→知识库更新 的配置。新增项目只需在 projects 里加一项，脚本与定时任务无需改动。路径请用绝对路径（任务在无人值守环境运行，cwd 不确定）。",
+    "_tokens": {
+        "note": "install.ps1 会把 {{...}} 占位符替换成本团队真实值；也可手工编辑本文件后改名为 kb-sync-config.json"
+    },
+    "projects": [
+        {
+            "name": "{{PROJECT}}",
+            "kbDir": "10-项目/{{PROJECT}}/代码",
+            "notes": [
+                "代码知识索引",
+                "后端/后端-模块详解",
+                "后端/后端-数据模型",
+                "架构/端到端业务流程",
+                "前端/前端-模块与路由"
+            ],
+            "repos": [
+                {
+                    "name": "{{SERVICE_NAME}}",
+                    "path": "{{REPO_ROOT}}/{{SERVICE_NAME}}",
+                    "branch": "{{BRANCH_FEATURE}}",
+                    "role": "后端"
+                },
+                {
+                    "name": "{{WEB_APP_NAME}}",
+                    "path": "{{REPO_ROOT}}/{{WEB_APP_NAME}}",
+                    "branch": "{{BRANCH_FEATURE}}",
+                    "role": "前端"
+                }
+            ]
+        }
+    ],
+    "excludedDirs": [
+        "{{REPO_ROOT}}/{{SERVICE_NAME}}-new"
+    ],
+    "rules": {
+        "readOnlyPolicy": "只允许 git fetch / git log / git show / git diff，绝不执行 pull、checkout、reset、stash、commit、clean（工作区可能有未提交改动）",
+        "fetchPolicy": "统一用 `git fetch origin`（不带分支名），确保更新 origin/<分支> 这个 remote-tracking ref。切勿使用 `git fetch origin <分支>`——它只写 FETCH_HEAD、不更新 origin/<分支>，会导致永远检测不到变更。执行前先设 GIT_TERMINAL_PROMPT=0，避免凭据缺失时挂起等待输入（凭据由本机 credential.helper 缓存，实测可无交互 fetch）。",
+        "readRemoteFileVia": "git show origin/<branch>:<path>",
+        "circuitBreaker": {
+            "maxChangedFilesPerRun": 200,
+            "action": "超过阈值则不改笔记，只在回执中输出变更清单与更新建议"
+        },
+        "verification": {
+            "largeChange": "改动较大 → 更新后必须多轮核对（至少 2 轮：一轮核对事实源，一轮核对笔记自洽性与链接有效性）",
+            "smallChange": "改动不大 → 至少 1 轮核对",
+            "definition": "largeChange = 涉及新增/删除模块目录、或变更文件数 > 30、或跨 2 个以上模块"
+        }
+    }
+}

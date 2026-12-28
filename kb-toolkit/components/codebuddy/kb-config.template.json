@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "2.0.0",
+  "component": {
+    "name": "kb-toolkit",
+    "version": "1.6.0"
+  },
+  "initialized": false,
+  "initializedAt": null,
+  "vault": {
+    "path": "{{VAULT}}",
+    "name": "{{VAULT_NAME}}",
+    "layout": "default-7",
+    "modes": {
+      "default-7": "完整版：索引 / 工作台 / 业务知识 / 项目 / 经验 / 独立项目 / 资产",
+      "lite-4": "轻量版：索引 / 项目 / 经验 / 资产",
+      "custom": "自定义：按团队实际一级目录填写 dirs"
+    },
+    "dirs": {
+      "index": "00-索引",
+      "workbench": "01-工作台",
+      "domain": "09-业务知识",
+      "projects": "10-项目",
+      "experience": "20-经验",
+      "sandbox": "90-独立项目",
+      "assets": "99-资产"
+    }
+  },
+  "codeSpaces": {
+    "enabled": false,
+    "structure": "none",
+    "workspaceRoot": "{{WORKSPACE}}",
+    "repos": []
+  },
+  "retrieval": {
+    "mode": null,
+    "index": {
+      "db": "{{WORKSPACE}}/_automation/state/kb-index/index.db",
+      "buildOnDemand": true
+    }
+  },
+  "automations": {
+    "engine": "none",
+    "timezone": "Asia/Shanghai",
+    "tasks": []
+  },
+  "diary": {
+    "enabled": false,
+    "sources": [],
+    "crossSession": false,
+    "scope": "workspace",
+    "timeWindow": "day",
+    "timezone": "Asia/Shanghai"
+  },
+  "bootstrap": {
+    "done": false,
+    "mode": "standard",
+    "generatedAt": null,
+    "domains": []
+  }
+}

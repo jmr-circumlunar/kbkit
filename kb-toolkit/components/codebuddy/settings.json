@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .codebuddy/hooks/load-kb.ps1",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

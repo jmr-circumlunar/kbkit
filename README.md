@@ -55,6 +55,12 @@ WorkBuddy 使用托管 Python 和本地 CLI。连接器打包、双源校验和�
 
 升级已有项目时，重新运行 `kbc setup <vault> --project <project> --host codex`，Claude Code 使用对应的宿主参数。通过宿主的项目和 Hook 信任后，SessionStart 用 `additionalContext` 加入同一条查库规则，以及配置时授权的一篇路由笔记（最多 3000 字符）。工具调用顺序由 Agent 按项目规则执行。可以在新会话问「怎么备份知识库」，查看实际工具调用及来源。
 
+## 知识库工具包 kb-toolkit v1.6.0
+
+`kb-toolkit/` 是面向 CodeBuddy / Codex 等 Agent 的项目知识库组件包：本地 `wiki`（标题检索）与 `index`（SQLite FTS5 全文），Markdown 受控写入与回滚，规则 / 技能 / Hook / 定时任务模板，以及备份、升级和旧 MCP 配置迁移。使用说明见 [kb-toolkit/README.md](kb-toolkit/README.md)，ZIP 下载与发布记录见 [Releases v1.6.0](https://github.com/jmr-circumlunar/kbkit/releases/tag/v1.6.0)。
+
+v1.6 移除 Obsidian MCP 通道与插件，只维护本地读写和检索；旧 `mcp` 配置运行 `python _automation/tools/kb.py migrate` 预览迁移。验收与实测数据见 [kb-toolkit/docs/设计与验收.md](kb-toolkit/docs/设计与验收.md)。
+
 ## 使用和维护
 
 - `kbc sync <vault>` 或 `kb_sync` 检查外部 Markdown 改动。受信任的会话启动 Hook 会执行一次本地同步。kbkit 自己的写入仍立即更新对应文件的索引。

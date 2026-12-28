@@ -1,0 +1,1 @@
+{{WORKSPACE}}/.codebuddy/kb-config.json
