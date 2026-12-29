@@ -249,6 +249,8 @@ python _automation/tools/kb_config.py report --out "_automation/state/知识库�
 `show --heading` 按标题路径定位；`facets` 输出 path/kind/state/tags 分面；
 排除区可用 `retrieval.index.exclude` / `allow` 配置（默认值内置、可白名单例外）。
 
+**门禁的工作区例外**（可选）：在 `<工作区>/_automation/gate-overrides.json` 写 `dirExclude`（目录排除）、`volWhitelist`（体积白名单，只报体积不判违规）、`kindByDir`（`[{"pattern": "^10-项目/…/验证过程/", "kinds": ["过程"]}]`）。`check_gates.py` 自动与内置规则合并，缺省文件时行为不变；`--core-only` 升级不会冲掉该配置。
+
 v1.6 已移除 Obsidian 插件与 MCP 通道，只保留上述本地方式。旧项目用 `python _automation/tools/kb.py migrate` 预览迁移（写前备份配置，列出仍引用 Obsidian/MCP 的自定义规则、提示词与旧工具）；本工具不删除自定义文件，由使用者逐项确认。
 
 两种本地通道的**硬规则都写在 `rules/kb-usage.md` 第 2 节**，Agent 每次会话都能看到。
@@ -536,6 +538,7 @@ python _automation/tools/kb_pointer_check.py
 | `kb-config.json` 解析失败 | 手改坏 JSON（多见路径反斜杠） | 修正 JSON 或使用已有配置备份 |
 | hook 报「文件找不到」 | ① `.ps1` 无 BOM；② `kb-path.txt` 错；③ `kb-context-path.txt` 错 | 依次排除；`.ps1` 存 **UTF-8 with BOM** |
 | 配置仍是旧 `mcp` 通道 | v1.5 之前选过 Obsidian MCP | `python _automation/tools/kb.py migrate` 预览后 `--apply` 迁到本地 `index`/`wiki` |
+| 门禁需本库白名单或目录例外 | 内置规则不含项目特例 | 写到 `_automation/gate-overrides.json`（`dirExclude` / `volWhitelist` / `kindByDir`），不要改 `check_gates.py`，否则升级会被覆盖 |
 | `kb_search.py outline` 返回空标题 | 文件被 JSON 包裹污染 | `python _automation/check_vault_integrity.py --fix` |
 | index 模式检索不到内容 | 未启用按需刷新或索引需重建 | `kb_search.py build`，并检查 `retrieval.index.db` |
 | 指针校验全是失效 | 仓库路径错 / `id` 改过 | 核对 `codeSpaces.repos`；`id` 定下别改 |

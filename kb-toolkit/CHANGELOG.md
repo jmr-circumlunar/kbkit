@@ -7,6 +7,7 @@
 - 新增 `migrate_local.py`（`kb.py migrate`）：把旧 `mcp` 配置一次性迁到本地 `index` / `wiki`，写前备份并更新对账基线，列出仍引用 Obsidian/MCP 的规则、技能、Hook、提示词与旧工具，不覆盖定制文件。
 - 更新内置规则、技能、提示词和 vault 模板为纯本地写入与检索；旧 MCP 项目按迁移清单逐项核对。
 - 修复并列回归：`kb_find` 主入口参数、向导非交互输入与校验顺序、`scan_sensitive` 移除内置插件特例后的自检；补迁移工具测试。
+- `check_gates.py` 支持可选的 `<工作区>/_automation/gate-overrides.json`（`dirExclude` / `volWhitelist` / `kindByDir`），用于保留本库目录例外与体积白名单，缺省不改变内置规则；`kb_selftest.py` 在该文件存在时校验其可加载；补单元测试。
 
 
 ## v1.5.0（2026-12-28）

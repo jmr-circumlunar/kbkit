@@ -13,6 +13,7 @@
   5. 当前检索通道就绪：index 索引存在且可查询 / wiki 路由页可查
   6. 配置对账基线：无待对账（pending_summary 为 None）或有提示
   7. 门禁/巡检脚本可在当前库运行（不修改文件）
+  8. 可选：工作区 _automation/gate-overrides.json 存在时校验其可被 check_gates 加载
 """
 from __future__ import annotations
 
@@ -189,6 +190,19 @@ def main() -> int:
                 add("检索通道就绪", False, "retrieval.mode 未设置")
     except Exception as exc:  # noqa: BLE001
         add("检索通道就绪", False, str(exc))
+
+    # 5b. optional workspace gate overrides
+    try:
+        gate_ov = TOOLS.parent / "gate-overrides.json"
+        if gate_ov.is_file():
+            import check_gates
+            check_gates.apply_workspace_overrides()
+            changed = (bool(check_gates.VOL_WHITELIST)
+                       or check_gates.DIR_EXCLUDE != check_gates._DEFAULT_DIR_EXCLUDE
+                       or check_gates.KIND_BY_DIR != check_gates._DEFAULT_KIND_BY_DIR)
+            add("工作区门禁例外可加载", changed, "" if changed else "gate-overrides.json 未生效")
+    except Exception as exc:  # noqa: BLE001
+        add("工作区门禁例外可加载", False, str(exc))
 
     # 6. reconcile baseline
     try:

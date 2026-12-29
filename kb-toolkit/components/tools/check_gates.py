@@ -22,6 +22,9 @@ LITE_KEYS = ("index", "projects", "experience", "assets")
 DEFAULT_EXCLUDE = ("01-工作台/日记/", "01-工作台/知识库审核/", "01-工作台/自动化任务日志.md",
                    "90-独立项目/", "01-工作台/暂缓/", "01-工作台/已终结/")
 DIR_EXCLUDE = ("01-工作台/日记/", "90-独立项目/")
+# 《知识库目录规范》§六 E1 流水型 + E6 明细型：只报体积，不判 F2 违规，也不要求分段/拆行。
+# 工作区专属名单放在 _automation/gate-overrides.json，升级核心工具后仍保留。
+VOL_WHITELIST = ()
 
 TYPE_ENUM = ("note", "index", "log", "config", "report", "dashboard")
 KIND_ENUM = ("现状", "设计", "经验", "过程")
@@ -40,6 +43,9 @@ KIND_BY_DIR = (
     (r"^01-工作台/会议纪要归档/", ("现状", "设计")),
     (r"^[^/]+\.md$", ("现状", "设计")),
 )
+_DEFAULT_DIR_EXCLUDE = DIR_EXCLUDE
+_DEFAULT_VOL_WHITELIST = VOL_WHITELIST
+_DEFAULT_KIND_BY_DIR = KIND_BY_DIR
 
 LINK_RE = re.compile(r"\[\[([^\]\|#\\]+)")
 FM_KV_RE = re.compile(r"^([^\s:\[\]#\-][^:]*?)\s*:\s*(.*)$")
@@ -182,7 +188,46 @@ def dirs_recursive(vault: Path):
     return inventory(vault)[0]
 
 
+def apply_workspace_overrides() -> None:
+    """读取工作区 gate-overrides.json，避免 --core-only 升级冲掉本库例外。"""
+    global DIR_EXCLUDE, VOL_WHITELIST, KIND_BY_DIR
+    DIR_EXCLUDE = _DEFAULT_DIR_EXCLUDE
+    VOL_WHITELIST = _DEFAULT_VOL_WHITELIST
+    KIND_BY_DIR = _DEFAULT_KIND_BY_DIR
+    path = Path(__file__).resolve().parents[1] / "gate-overrides.json"
+    if not path.is_file():
+        return
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("gate-overrides.json 顶层必须是对象")
+    def string_list(key):
+        val = data.get(key) or []
+        if not isinstance(val, list) or any(not isinstance(x, str) or not x.strip() for x in val):
+            raise ValueError("gate-overrides.json 的 %s 必须是字符串数组" % key)
+        return tuple(val)
+    extra_dirs = string_list("dirExclude")
+    extra_vol = string_list("volWhitelist")
+    raw_kind = data.get("kindByDir") or []
+    if not isinstance(raw_kind, list):
+        raise ValueError("gate-overrides.json 的 kindByDir 必须是数组")
+    extra_kind = []
+    for item in raw_kind:
+        if (not isinstance(item, dict) or not isinstance(item.get("pattern"), str) or not item["pattern"]
+                or not isinstance(item.get("kinds"), list) or not item["kinds"]
+                or any(not isinstance(k, str) or not k for k in item["kinds"])):
+            raise ValueError("gate-overrides.json 的 kindByDir 项需要 pattern 与 kinds")
+        extra_kind.append((item["pattern"], tuple(item["kinds"])))
+    extra_kind = tuple(extra_kind)
+    if extra_dirs:
+        DIR_EXCLUDE = tuple(dict.fromkeys(DIR_EXCLUDE + extra_dirs))
+    if extra_vol:
+        VOL_WHITELIST = tuple(dict.fromkeys(VOL_WHITELIST + extra_vol))
+    if extra_kind:
+        KIND_BY_DIR = extra_kind + KIND_BY_DIR
+
+
 def check(vault: Path, cfg=None) -> dict:
+    apply_workspace_overrides()
     cfg = cfg or {}
     dirs = layout_dirs(cfg)
     options = cfg.get("vault") or {}
@@ -250,12 +295,19 @@ def check(vault: Path, cfg=None) -> dict:
     for rel, item in meta.items():
         size = item["size"]
         headings = len(H26_RE.findall(item["raw"]))
+        canon = rule_path(rel)
+        if canon in VOL_WHITELIST or rel in VOL_WHITELIST:
+            if size > 30000:
+                W("G4", "单文件体积（E1/E6 白名单·只报体积）: %s (%.1fKB)" % (rel, size / 1024))
+            if len(rel.split("/")) > 4:
+                W("G4", "路径深度 >4 层: %s" % rel)
+            continue
         if size > 100000:
             report = W if hget(item["h"], "type") in ("log", "report") else F
             report("G4", "单文件 >100KB: %s (%.1fKB)" % (rel, size / 1024))
         elif size > 30000 and headings < 5:
             W("G4", "单文件 >30KB 无分段目录: %s (%.1fKB)" % (rel, size / 1024))
-        if rule_path(rel).startswith(DEFAULT_EXCLUDE):
+        if canon.startswith(DEFAULT_EXCLUDE):
             continue
         count = len(item["raw"].splitlines())
         if count > 300 and headings < 5:
